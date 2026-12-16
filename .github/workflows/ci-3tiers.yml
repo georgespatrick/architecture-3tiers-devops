@@ -1,0 +1,21 @@
+name: CI Architecture 3-Tiers
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  test-architecture:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Telecharger le code
+        uses: actions/checkout@v4
+
+      - name: Construire l'image Backend Flask
+        run: docker build -t flask-3tiers-test:latest ./app
+
+      - name: Valider la syntaxe Docker Compose
+        run: |
+          cp .env.example .env
+          docker compose config
