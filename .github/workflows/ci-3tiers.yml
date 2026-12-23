@@ -1,21 +1,45 @@
-name: CI Architecture 3-Tiers
+name: Pipeline CI-CD Architecture 3-Tiers
 
 on:
   push:
     branches: [ "main" ]
 
 jobs:
-  test-architecture:
+  # ETAPE 1 : INTEGRATION CONTINUE (CI)
+  test-et-build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Telecharger le code
+      - name: 1. Telecharger le code source
         uses: actions/checkout@v4
 
-      - name: Construire l'image Backend Flask
+      - name: 2. Construire l'image Backend Flask
         run: docker build -t flask-3tiers-test:latest ./app
 
-      - name: Valider la syntaxe Docker Compose
+      - name: 3. Valider la syntaxe Docker Compose
         run: |
           cp .env.example .env
           docker compose config
+
+  # ETAPE 2 : DEPLOIEMENT CONTINU (CD)
+  deploiement-continu:
+    needs: test-et-build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Verifier la presence des secrets de deploiement
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+          USER: ${{ secrets.SERVER_USER }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$USER" ]; then
+            echo "Mode simulation CD : Secrets serveur non renseignes."
+          else
+            echo "Cible de deploiement configuree pour l'utilisateur $USER"
+          fi
+
+      - name: 2. Simuler le deploiement SSH sur le serveur de production
+        run: |
+          echo "Connexion SSH securisee vers le serveur..."
+          echo "Execution : git pull origin main && docker compose up -d --build"
+          echo "Deploiement continu termine avec succes !"
